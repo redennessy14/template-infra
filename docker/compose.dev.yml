@@ -1,0 +1,60 @@
+version: "3.9"
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: infra-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-infra}
+      POSTGRES_USER: ${POSTGRES_USER:-infra}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-infra}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - backend
+
+  redis:
+    image: redis:7-alpine
+    container_name: infra-redis
+    restart: unless-stopped
+    ports:
+      - "${REDIS_PORT:-6379}:6379"
+    networks:
+      - backend
+
+  nats:
+    image: nats:2-alpine
+    container_name: infra-nats
+    restart: unless-stopped
+    command: -js
+    ports:
+      - "${NATS_CLIENT_PORT:-4222}:4222"
+      - "${NATS_MONITOR_PORT:-8222}:8222"
+    networks:
+      - backend
+
+  # Заготовка под Kafka (по умолчанию выключена)
+  # kafka:
+  #   image: bitnami/kafka:3
+  #   container_name: infra-kafka
+  #   restart: unless-stopped
+  #   environment:
+  #     KAFKA_ENABLE_KRAFT: "yes"
+  #     KAFKA_CFG_LISTENERS: PLAINTEXT://:9092
+  #     KAFKA_CFG_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092
+  #     KAFKA_CFG_BROKER_ID: 1
+  #     KAFKA_CFG_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+  #   ports:
+  #     - "${KAFKA_PORT:-9092}:9092"
+  #   networks:
+  #     - backend
+
+networks:
+  backend:
+    driver: bridge
+
+volumes:
+  postgres_data:
